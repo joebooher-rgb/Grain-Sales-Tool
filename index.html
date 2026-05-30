@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Booher Farms — Grain Sales Tracker</title>
+<style>
+:root {
+  --gold: #CFB991;
+  --gold-dark: #9D7A3A;
+  --gold-light: #F5EDD8;
+  --black: #1A1A1A;
+  --dark: #2C2C2C;
+  --mid: #555;
+  --light: #F8F4EC;
+  --white: #fff;
+  --green: #2D6A2D;
+  --green-light: #E8F5E8;
+  --red: #8B1A1A;
+  --red-light: #FFF0F0;
+  --border: #E0D9CC;
+  --radius: 12px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.1);
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:var(--black); color:var(--dark); min-height:100vh; }
+
+/* PIN */
+#pin-screen { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--black); padding:24px; }
+.pin-logo { color:var(--gold); font-size:13px; letter-spacing:3px; text-transform:uppercase; margin-bottom:8px; }
+.pin-title { color:var(--white); font-size:26px; font-weight:700; text-align:center; margin-bottom:4px; }
+.pin-sub { color:#888; font-size:13px; margin-bottom:6px; }
+.pin-dots { display:flex; gap:16px; margin:32px 0; }
+.pin-dot { width:18px; height:18px; border-radius:50%; border:2px solid var(--gold); background:transparent; transition:background 0.2s; }
+.pin-dot.filled { background:var(--gold); }
+.pin-pad { display:grid; grid-template-columns:repeat(3,72px); gap:12px; }
+.pin-btn { width:72px; height:72px; border-radius:50%; border:1.5px solid #444; background:#2A2A2A; color:var(--white); font-size:22px; font-weight:500; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 0.15s; -webkit-user-select:none; user-select:none; }
+.pin-btn:active { background:#3A3A3A; }
+.pin-btn.gold { border-color:var(--gold-dark); color:var(--gold); }
+.pin-btn.del { font-size:16px; color:#888; border-color:#333; }
+.pin-error { color:#E05555; font-size:13px; margin-top:16px; min-height:20px; }
+
+/* App */
+#app { display:none; flex-direction:column; min-height:100vh; background:var(--light); }
+
+/* Nav */
+.top-nav { background:var(--black); padding:14px 16px 10px; border-bottom:3px solid var(--gold); position:sticky; top:0; z-index:50; }
+.nav-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.nav-brand { color:var(--gold); font-size:12px; letter-spacing:2px; text-transform:uppercase; font-weight:600; }
+.nav-btn { background:#2A2A2A; border:1px solid #444; color:#CCC; padding:6px 12px; border-radius:6px; font-size:12px; cursor:pointer; font-family:inherit; }
+.nav-btn.gold { border-color:var(--gold-dark); color:var(--gold); }
+.nav-plus { width:28px; height:28px; border-radius:50%; background:var(--gold); color:var(--black); border:none; font-size:20px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.nav-tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; -webkit-overflow-scrolling:touch; scrollbar-width:none; align-items:center; }
+.nav-tabs::-webkit-scrollbar { display:none; }
+.nav-tab { flex-shrink:0; padding:6px 14px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer; white-space:nowrap; border:1px solid #444; color:#888; background:transparent; transition:all 0.2s; font-family:inherit; }
+.nav-tab.active { background:var(--gold); color:var(--black); border-color:var(--gold); font-weight:700; }
+
+/* Page */
+.page { display:none; padding:16px; }
+.page.active { display:block; }
+
+/* Card */
+.card { background:var(--white); border-radius:var(--radius); margin-bottom:14px; overflow:hidden; box-shadow:var(--shadow); border:1px solid var(--border); }
+.card-header { background:var(--black); color:var(--gold); padding:12px 16px; font-size:14px; font-weight:700; letter-spacing:0.5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+.card-body { padding:16px; }
+
+/* Stats */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.stat-box { background:var(--light); border-radius:8px; padding:12px; border:1px solid var(--border); }
+.stat-label { font-size:11px; color:var(--mid); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+.stat-value { font-size:20px; font-weight:700; color:var(--dark); }
+.stat-value.green { color:var(--green); }
+.stat-value.gold { color:var(--gold-dark); }
+.stat-value.red { color:var(--red); }
+.stat-full { grid-column:1/-1; }
+
+/* Harvest Toggle */
+.harvest-toggle-wrap { display:flex; align-items:center; justify-content:space-between; background:var(--light); border-radius:10px; padding:12px 14px; border:1px solid var(--border); margin-bottom:14px; }
+.harvest-toggle-label { font-size:14px; font-weight:700; color:var(--dark); }
+.harvest-toggle-sub { font-size:11px; color:var(--mid); margin-top:2px; }
+.toggle-switch { position:relative; width:56px; height:28px; flex-shrink:0; }
+.toggle-switch input { opacity:0; width:0; height:0; }
+.toggle-slider { position:absolute; inset:0; background:#CCC; border-radius:28px; cursor:pointer; transition:background 0.3s; }
+.toggle-slider:before { content:''; position:absolute; width:22px; height:22px; left:3px; top:3px; background:white; border-radius:50%; transition:transform 0.3s; }
+.toggle-switch input:checked + .toggle-slider { background:var(--gold-dark); }
+.toggle-switch input:checked + .toggle-slider:before { transform:translateX(28px); }
+
+/* Inline editable */
+.inline-edit-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.inline-edit-box { background:var(--light); border-radius:8px; padding:10px 12px; border:1px solid var(--border); }
+.inline-edit-box.readonly { background:#EEEAE4; opacity:0.75; }
+.inline-edit-label { font-size:11px; color:var(--mid); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; display:flex; justify-content:space-between; }
+.inline-edit-label .auto-tag { font-size:9px; background:var(--gold); color:var(--black); border-radius:4px; padding:1px 5px; font-weight:700; letter-spacing:0.5px; }
+.inline-edit-input { width:100%; border:none; background:transparent; font-size:18px; font-weight:700; color:var(--gold-dark); padding:0; outline:none; font-family:inherit; }
+.inline-edit-input::placeholder { color:#CCC; font-weight:400; }
+.inline-edit-input:read-only { color:var(--mid); }
+.inline-edit-full { grid-column:1/-1; }
+
+/* Table */
+.tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+table { width:100%; border-collapse:collapse; font-size:13px; min-width:620px; }
+th { background:var(--dark); color:var(--gold); padding:9px 10px; text-align:left; font-size:11px; letter-spacing:0.5px; white-space:nowrap; }
+td { padding:9px 10px; border-bottom:1px solid #F0EAE0; white-space:nowrap; color:var(--dark); vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+tr:nth-child(even) td { background:#FAF7F2; }
+.td-right { text-align:right; }
+.td-act { cursor:pointer; font-size:14px; padding:4px 6px; }
+.td-del { color:var(--red); }
+.td-edit { color:var(--gold-dark); }
+
+/* Form */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.form-full { grid-column:1/-1; }
+.form-group { display:flex; flex-direction:column; gap:4px; }
+.form-label { font-size:12px; font-weight:600; color:var(--mid); text-transform:uppercase; letter-spacing:0.5px; }
+.form-input { padding:11px 12px; font-size:15px; border:1.5px solid var(--border); border-radius:8px; background:var(--gold-light); color:var(--dark); width:100%; -webkit-appearance:none; appearance:none; font-family:inherit; }
+.form-input:focus { outline:none; border-color:var(--gold-dark); }
+select.form-input { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239D7A3A' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:32px; }
+
+/* Basis row with +/- toggle */
+.basis-row { display:flex; gap:8px; align-items:stretch; }
+.basis-toggle { padding:0 14px; background:var(--dark); color:var(--gold); border:1.5px solid var(--dark); border-radius:8px; font-size:20px; font-weight:700; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; min-width:48px; font-family:inherit; transition:background 0.2s; }
+.basis-toggle:active { background:#444; }
+.basis-toggle.negative { background:var(--red); border-color:var(--red); color:white; }
+
+/* Buttons */
+.btn { padding:13px 20px; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer; border:none; width:100%; margin-top:12px; transition:opacity 0.2s; font-family:inherit; }
+.btn:active { opacity:0.8; }
+.btn-gold { background:var(--gold); color:var(--black); }
+.btn-dark { background:var(--dark); color:var(--white); }
+.btn-red { background:var(--red); color:var(--white); }
+.btn-sm { padding:7px 14px; font-size:13px; width:auto; margin-top:0; border-radius:6px; }
+
+/* Notes */
+.notes-area { width:100%; min-height:100px; padding:12px; font-size:15px; border:1.5px solid var(--border); border-radius:8px; background:var(--gold-light); color:var(--dark); font-family:inherit; resize:vertical; -webkit-appearance:none; }
+.notes-area:focus { outline:none; border-color:var(--gold-dark); }
+
+/* Scenarios */
+.scenario-grid { display:grid; grid-template-columns:1fr; gap:10px; }
+.scenario-box { background:var(--light); border-radius:8px; padding:14px; border:1px solid var(--border); }
+.scenario-title { font-size:12px; font-weight:700; color:var(--gold-dark); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px; }
+.scenario-row { display:flex; justify-content:space-between; align-items:center; padding:4px 0; font-size:13px; border-bottom:1px solid var(--border); }
+.scenario-row:last-child { border-bottom:none; }
+.scenario-row.total { background:var(--gold-light); padding:6px 8px; border-radius:6px; margin-top:4px; border:none; }
+.scenario-key { color:var(--mid); }
+.scenario-val { font-weight:600; color:var(--dark); }
+.scenario-val.green { color:var(--green); }
+.scenario-val.red { color:var(--red); }
+.scenario-val.gold { color:var(--gold-dark); }
+.scen-input-wrap { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.scen-label { font-size:12px; font-weight:600; color:var(--mid); text-transform:uppercase; letter-spacing:0.5px; white-space:nowrap; min-width:90px; }
+.scen-price-input { flex:1; padding:10px 12px; font-size:15px; border:1.5px solid var(--border); border-radius:8px; background:var(--gold-light); color:var(--dark); -webkit-appearance:none; appearance:none; font-family:inherit; transform:translateZ(0); }
+.scen-price-input:focus { outline:none; border-color:var(--gold-dark); }
+
+/* Modal */
+.modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:200; align-items:flex-end; justify-content:center; }
+.modal-bg.open { display:flex; }
+.modal { background:var(--white); border-radius:20px 20px 0 0; padding:20px 16px 36px; width:100%; max-width:500px; max-height:90vh; overflow-y:auto; }
+.modal-title { font-size:17px; font-weight:700; color:var(--dark); margin-bottom:16px; }
+.modal-close { float:right; background:none; border:none; font-size:26px; color:var(--mid); cursor:pointer; margin-top:-6px; line-height:1; }
+
+/* Manage tabs list */
+.manage-tab-row { display:flex; align-items:center; justify-content:space-between; background:var(--light); border-radius:8px; padding:12px 14px; border:1px solid var(--border); margin-bottom:8px; }
+.manage-tab-name { font-size:14px; font-weight:600; color:var(--dark); }
+.manage-tab-del { background:none; border:none; cursor:pointer; font-size:18px; color:var(--red); padding:4px; }
+
+/* Entity manager */
+.entity-list { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+.entity-row { display:flex; align-items:center; gap:8px; background:var(--light); border-radius:8px; padding:10px 12px; border:1px solid var(--border); }
+.entity-name-input { flex:1; border:none; background:transparent; font-size:15px; font-weight:600; color:var(--dark); font-family:inherit; outline:none; }
+.entity-name-input:focus { color:var(--gold-dark); border-bottom:1.5px solid var(--gold-dark); }
+.entity-action-btn { background:none; border:none; cursor:pointer; font-size:18px; padding:4px; flex-shrink:0; }
+.entity-action-btn.save { color:var(--green); }
+.entity-action-btn.del { color:var(--red); }
+
+/* Wizard */
+.step-indicator { display:flex; gap:6px; margin-bottom:20px; align-items:center; }
+.step-dot { width:10px; height:10px; border-radius:50%; background:#E0D9CC; }
+.step-dot.active { background:var(--gold); }
+.step-dot.done { background:var(--green); }
+.step-title { font-size:12px; color:var(--mid); margin-left:8px; }
+.option-btn { width:100%; padding:14px 16px; background:var(--light); border:1.5px solid var(--border); border-radius:10px; font-size:15px; font-weight:600; color:var(--dark); cursor:pointer; text-align:left; margin-bottom:8px; font-family:inherit; }
+.option-btn:active, .option-btn.selected { border-color:var(--gold-dark); background:var(--gold-light); color:var(--gold-dark); }
+.step-back { background:none; border:none; color:var(--mid); font-size:13px; cursor:pointer; padding:0; margin-bottom:16px; font-family:inherit; }
+
+/* Section header inside modal */
+.manage-section-title { font-size:12px; font-weight:700; color:var(--gold-dark); text-transform:uppercase; letter-spacing:0.5px; margin:16px 0 8px; }
+
+@media print {
+  .top-nav, .nav-btn, .btn, .td-act, #pin-screen, .harvest-toggle-wrap { display:none !important; }
+  #app { display:block !important; }
+  .page { display:none !important; }
+  .page.active { display:block !important; }
+  .card { box-shadow:none; border:1px solid #ccc; page-break-inside:avoid; }
+  body { background:white; }
+}
+.divider { height:1px; background:var(--border); margin:12px 0; }
+.text-muted { color:var(--mid); font-size:13px; }
+
+/* Storage indicator */
+.storage-bar-wrap { margin-bottom:14px; }
+.storage-bar-label { display:flex; justify-content:space-between; font-size:12px; color:var(--mid); margin-bottom:4px; }
+.storage-bar-track { height:8px; background:#E0D9CC; border-radius:4px; overflow:hidden; }
+.storage-bar-fill { height:100%; border-radius:4px; background:var(--green); transition:width 0.3s; }
+.storage-bar-fill.warn { background:var(--gold-dark); }
+.storage-bar-fill.danger { background:var(--red); }
+.storage-warn-msg { font-size:12px; color:var(--red); margin-top:4px; font-weight:600; }
+
+/* Archive badge */
+.archived-badge { font-size:10px; background:#555; color:#CCC; border-radius:4px; padding:2px 6px; margin-left:6px; font-weight:600; }
+.show-archived-btn { background:none; border:1px dashed #666; color:#888; padding:5px 12px; border-radius:20px; font-size:11px; cursor:pointer; flex-shrink:0; font-family:inherit; }
+.show-archived-btn.active { border-color:var(--gold-dark); color:var(--gold); }
+
+/* Import/Export buttons */
+.io-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.io-btn { padding:12px 8px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; border:none; font-family:inherit; text-align:center; transition:opacity 0.2s; }
+.io-btn:active { opacity:0.75; }
+.io-btn-export { background:var(--dark); color:var(--gold); }
+.io-btn-import { background:var(--gold); color:var(--black); }
+.io-btn-csv { background:#1B5E20; color:var(--white); }
+
+/* Best scenario box */
+.best-scenario-box {
+  background: linear-gradient(135deg, #1B5E20, #2D6A2D);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 14px;
+  border: 2px solid var(--gold);
+}
+.best-scenario-title {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.best-scenario-winner {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--white);
+  margin-bottom: 4px;
+}
+.best-scenario-detail {
+  font-size: 13px;
+  color: #A5D6A7;
+  line-height: 1.4;
+}
+.carry-info-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 3px 0;
+  color: var(--mid);
+  border-bottom: 1px solid var(--border);
+}
+.carry-info-row:last-child { border-bottom: none; }
+.carry-info-val { font-weight: 600; color: var(--dark); }
+.carry-info-val.red { color: var(--red); }
+.carry-info-val.green { color: var(--green); }
+
+/* Sync status indicator */
+.sync-status { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:#888; padding:4px 8px; border-radius:12px; background:#2A2A2A; border:1px solid #333; }
+.sync-dot { width:7px; height:7px; border-radius:50%; background:#888; flex-shrink:0; }
+.sync-dot.synced { background:#4CAF50; }
+.sync-dot.syncing { background:var(--gold); animation: pulse 1s infinite; }
+.sync-dot.error { background:var(--red); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+</style>
+</head>
+<body>
+
+<!-- Firebase SDKs (compat — no bundler required) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBOMXCu1nnV5RIyJ47Zl8svlqUWUPPkJtQ",
+  authDomain: "grain-sales-tool.firebaseapp.com",
+  databaseURL: "https://grain-sales-tool-default-rtdb.firebaseio.com",
+  projectId: "grain-sales-tool",
+  storageBucket: "grain-sales-tool.firebasestorage.app",
+  messagingSenderId: "861050586221",
+  appId: "1:861050586221:web:7a11275d0235fc7a88ab64",
+  measurementId: "G-2D23448K30"
+};
+const firebaseApp = firebase.initializeApp(firebaseConfig);
+const analytics = firebase.analytics();
+const db = firebase.database();
+</script>
+
+<!-- PIN -->
+<div id="pin-screen">
+  <div class="pin-logo">Booher Farms</div>
+  <div class="pin-title">Grain Sales Tracker</div>
+  <div class="pin-sub">Created by Joe Booher</div>
+  <div class="pin-sub">Enter your PIN to continue</div>
+  <div class="pin-dots">
+    <div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div>
+    <div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div>
+  </div>
+  <div class="pin-pad">
+    <button class="pin-btn" onclick="pinKey('1')">1</button>
+    <button class="pin-btn" onclick="pinKey('2')">2</button>
+    <button class="pin-btn" onclick="pinKey('3')">3</button>
+    <button class="pin-btn" onclick="pinKey('4')">4</button>
+    <button class="pin-btn" onclick="pinKey('5')">5</button>
+    <button class="pin-btn" onclick="pinKey('6')">6</button>
+    <button class="pin-btn" onclick="pinKey('7')">7</button>
+    <button class="pin-btn" onclick="pinKey('8')">8</button>
+    <button class="pin-btn" onclick="pinKey('9')">9</button>
+    <button class="pin-btn del" onclick="pinDel()">⌫</button>
+    <button class="pin-btn gold" onclick="pinKey('0')">0</button>
+    <button class="pin-btn del" onclick="pinClear()">C</button>
+  </div>
+  <div class="pin-error" id="pin-error"></div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="top-nav">
+    <div class="nav-top">
+      <div class="nav-brand">Booher Farms — Grain Sales</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="sync-status" id="sync-status"><span class="sync-dot" id="sync-dot"></span><span id="sync-label">—</span></span>
+        <button class="nav-btn" onclick="openManage()">Manage</button>
+        <button class="nav-btn gold" onclick="window.print()">Print</button>
+      </div>
+    </div>
+    <div class="nav-tabs" id="nav-tabs">
+      <button class="nav-plus" onclick="openAddTab()">+</button>
+    </div>
+    <div id="archived-row" style="display:none;margin-top:6px;">
+      <button class="show-archived-btn" id="show-archived-btn" onclick="toggleShowArchived()">Show Archived</button>
+      <div class="nav-tabs" id="archived-tabs" style="margin-top:6px;display:none;"></div>
+    </div>
+  </div>
+  <div id="pages"></div>
+</div>
+
+<!-- SALE MODAL -->
+<div class="modal-bg" id="sale-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeSaleModal()">×</button>
+    <div class="modal-title" id="sale-modal-title">Add New Sale</div>
+    <div class="form-grid">
+      <div class="form-group form-full">
+        <label class="form-label">Sale Date</label>
+        <input class="form-input" type="date" id="m-date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bushels</label>
+        <input class="form-input" type="number" id="m-bushels" placeholder="0" step="0.01" inputmode="decimal">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Board Price</label>
+        <input class="form-input" type="number" id="m-board" placeholder="0.00" step="0.001" inputmode="decimal">
+      </div>
+
+      <!-- Basis with +/- toggle -->
+      <div class="form-group form-full">
+        <label class="form-label">Basis <span id="basis-sign-label" style="color:var(--mid);font-weight:400;text-transform:none;">(positive)</span></label>
+        <div class="basis-row">
+          <button class="basis-toggle" id="basis-toggle-btn" onclick="toggleBasisSign()" title="Toggle positive/negative">+</button>
+          <input class="form-input" type="number" id="m-basis" placeholder="0.000" step="0.001" inputmode="decimal" value="0" style="flex:1;">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Contract Adj.</label>
+        <input class="form-input" type="number" id="m-contract" placeholder="0.00" step="0.001" inputmode="decimal" value="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Position</label>
+        <input class="form-input" type="number" id="m-position" placeholder="0.00" step="0.001" inputmode="decimal" value="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Position Finish</label>
+        <input class="form-input" type="number" id="m-posfinish" placeholder="0.00" step="0.001" inputmode="decimal" value="0">
+      </div>
+      <div class="form-group form-full">
+        <label class="form-label">Carry/Int. Cost <span id="carry-sign-label" style="color:var(--mid);font-weight:400;text-transform:none;">(positive)</span></label>
+        <div class="basis-row">
+          <button class="basis-toggle" id="carry-toggle-btn" onclick="toggleCarrySign()" title="Toggle positive/negative">+</button>
+          <input class="form-input" type="number" id="m-carry" placeholder="0.000" step="0.001" inputmode="decimal" value="0" style="flex:1;">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contract Fees $</label>
+        <input class="form-input" type="number" id="m-fees" placeholder="0.00" step="0.01" inputmode="decimal" value="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location/Elevator</label>
+        <input class="form-input" type="text" id="m-location" placeholder="e.g. Cargill">
+      </div>
+      <div class="form-group form-full">
+        <label class="form-label">Delivery Month</label>
+        <select class="form-input" id="m-month">
+          <option>Jan</option><option>Feb</option><option>Mar</option>
+          <option>Apr</option><option>May</option><option>Jun</option>
+          <option>Jul</option><option>Aug</option><option>Sep</option>
+          <option>Oct</option><option>Nov</option><option selected>Dec</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-gold" id="sale-modal-btn" onclick="saveSale()">Save Sale</button>
+  </div>
+</div>
+
+<!-- ADD TAB WIZARD -->
+<div class="modal-bg" id="add-tab-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAddTab()">×</button>
+    <div class="modal-title">Add New Tab</div>
+    <div id="add-tab-content"></div>
+  </div>
+</div>
+
+<!-- MANAGE MODAL -->
+<div class="modal-bg" id="manage-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeManage()">×</button>
+    <div class="modal-title">Manage</div>
+
+    <!-- Firebase sync status -->
+    <div class="manage-section-title">Cloud Sync (Firebase)</div>
+    <div class="storage-bar-wrap" id="storage-bar-wrap"></div>
+
+    <div class="divider" style="margin:16px 0;"></div>
+
+    <!-- Import / Export -->
+    <div class="manage-section-title">Backup & Restore</div>
+    <div class="io-grid">
+      <button class="io-btn io-btn-export" onclick="exportJSON()">⬇ Export Backup</button>
+      <button class="io-btn io-btn-import" onclick="document.getElementById('import-file').click()">⬆ Import Backup</button>
+      <button class="io-btn io-btn-csv" style="grid-column:1/-1;" onclick="exportCSV()">📊 Export Sales as CSV</button>
+    </div>
+    <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importBackup(this)">
+    <p class="text-muted" style="margin-bottom:0;font-size:11px;">Export Backup saves all your data as a .json file. Import Backup restores from a previously exported file. Export CSV downloads all sales in a spreadsheet-friendly format.</p>
+
+    <div class="divider" style="margin:16px 0;"></div>
+
+    <!-- Archive tabs -->
+    <div class="manage-section-title">Archive / Delete Tabs</div>
+    <p class="text-muted" style="margin-bottom:10px;">Archive hides a tab from the main view but keeps all data. Delete removes it permanently.</p>
+    <div id="manage-tabs-list"></div>
+
+    <div class="divider" style="margin:20px 0;"></div>
+
+    <!-- Rename entities -->
+    <div class="manage-section-title">Rename Entities</div>
+    <p class="text-muted" style="margin-bottom:10px;">Tap a name to edit it. Press ✓ to save.</p>
+    <div class="entity-list" id="entity-list"></div>
+  </div>
+</div>
+
+<script>
+/* ── PIN ── */
+const CORRECT_PIN='2357';
+let pinEntry='';
+function pinKey(k){if(pinEntry.length>=4)return;pinEntry+=k;updateDots();if(pinEntry.length===4)setTimeout(checkPin,200);}
+function pinDel(){pinEntry=pinEntry.slice(0,-1);updateDots();}
+function pinClear(){pinEntry='';updateDots();}
+function updateDots(){for(let i=0;i<4;i++)document.getElementById('pd'+i).classList.toggle('filled',i<pinEntry.length);}
+function checkPin(){
+  if(pinEntry===CORRECT_PIN){
+    document.getElementById('pin-screen').style.display='none';
+    document.getElementById('app').style.display='flex';
+    initApp();
+  } else {
+    document.getElementById('pin-error').textContent='Incorrect PIN. Please try again.';
+    pinEntry='';updateDots();
+    setTimeout(()=>{document.getElementById('pin-error').textContent='';},2000);
+  }
+}
+
+/* ── Sync Status UI ── */
+function setSyncStatus(state, label) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  if (!dot || !lbl) return;
+  dot.className = 'sync-dot' + (state ? ' ' + state : '');
+  lbl.textContent = label;
+}
+
+/* ── Firebase Data ── */
+const DB_PATH = 'gst_v4';
+
+async function loadData() {
+  try {
+    const snapshot = await db.ref(DB_PATH).get();
+    if (snapshot.exists()) return snapshot.val();
+    return null;
+  } catch (e) {
+    console.warn('Firebase load failed, falling back to localStorage:', e);
+    try { return JSON.parse(localStorage.getItem('gst_v4') || 'null'); } catch(_){ return null; }
+  }
+}
+
+function saveData(d) {
+  DATA = d;
+  setSyncStatus('syncing', 'Saving…');
+  db.ref(DB_PATH).set(d)
+    .then(() => {
+      setSyncStatus('synced', 'Synced');
+      // Also mirror to localStorage as a local backup
+      try { localStorage.setItem('gst_v4', JSON.stringify(d)); } catch(_){}
+    })
+    .catch(err => {
+      console.error('Firebase save error:', err);
+      setSyncStatus('error', 'Sync failed');
+      // Fall back to localStorage so data isn't lost
+      try { localStorage.setItem('gst_v4', JSON.stringify(d)); } catch(_){}
+    });
+}
+
+function getDefaultData(){
+  return {
+    entities:['Booher Farms','Joe Booher'],
+    years:['2025'],crops:['Corn','Soybeans'],
+    tabs:[
+      {entity:'Booher Farms',year:'2025',crop:'Corn'},
+      {entity:'Booher Farms',year:'2025',crop:'Soybeans'},
+      {entity:'Joe Booher',year:'2025',crop:'Corn'},
+      {entity:'Joe Booher',year:'2025',crop:'Soybeans'},
+    ],
+    inventory:{},expenses:{},sales:{},scenarios:{},notes:{},harvestMode:{},archivedTabs:[]
+  };
+}
+
+let DATA={};
+let currentTab='';
+let editingSaleIdx=null;
+let saleModalKey='';
+let basisIsNegative=false;
+let carryIsNegative=false;
+let wiz={step:0,entity:'',isNewEntity:false,year:'',crop:''};
+
+async function initApp(){
+  setSyncStatus('syncing', 'Loading…');
+  DATA = await loadData() || getDefaultData();
+  setSyncStatus('synced', 'Synced');
+  if(!DATA.tabs){
+    DATA.tabs=[];
+    DATA.entities.forEach(e=>DATA.years.forEach(y=>DATA.crops.forEach(c=>DATA.tabs.push({entity:e,year:y,crop:c}))));
+  }
+  if(!DATA.harvestMode) DATA.harvestMode={};
+  if(!DATA.archivedTabs) DATA.archivedTabs=[];
+  buildTabs();
+}
+
+function tabKey(e,y,c){return `${e}||${y}||${c}`;}
+
+let showArchived=false;
+function buildTabs(){
+  const tabs=document.getElementById('nav-tabs');
+  const pages=document.getElementById('pages');
+  const archivedTabsEl=document.getElementById('archived-tabs');
+  const archivedRow=document.getElementById('archived-row');
+  tabs.innerHTML='<button class="nav-plus" onclick="openAddTab()">+</button>';
+  if(archivedTabsEl) archivedTabsEl.innerHTML='';
+  pages.innerHTML='';
+  const archived=DATA.archivedTabs||[];
+  const activeTabs=DATA.tabs.filter(t=>!archived.includes(tabKey(t.entity,t.year,t.crop)));
+  const archivedTabsList=DATA.tabs.filter(t=>archived.includes(tabKey(t.entity,t.year,t.crop)));
+  let needFirst=!currentTab||!activeTabs.some(t=>tabKey(t.entity,t.year,t.crop)===currentTab);
+  if(currentTab && archived.includes(currentTab)) { needFirst=true; }
+  activeTabs.forEach((t,idx)=>{
+    const key=tabKey(t.entity,t.year,t.crop);
+    const isActive=(needFirst&&idx===0)||(!needFirst&&key===currentTab);
+    if(needFirst&&idx===0)currentTab=key;
+    const tab=document.createElement('button');
+    tab.className='nav-tab'+(isActive?' active':'');
+    tab.textContent=`${t.entity} ${t.year} — ${t.crop}`;
+    tab.onclick=()=>switchTab(key);
+    tab.dataset.key=key;
+    tabs.appendChild(tab);
+    const page=document.createElement('div');
+    page.className='page'+(isActive?' active':'');
+    page.id='page-'+key;
+    pages.appendChild(page);
+  });
+  if(archivedTabsList.length>0){
+    archivedRow.style.display='block';
+    archivedTabsList.forEach(t=>{
+      const key=tabKey(t.entity,t.year,t.crop);
+      const tab=document.createElement('button');
+      tab.className='nav-tab';
+      tab.innerHTML=`${t.entity} ${t.year} — ${t.crop} <span class="archived-badge">archived</span>`;
+      tab.onclick=()=>switchTab(key);
+      tab.dataset.key=key;
+      if(archivedTabsEl) archivedTabsEl.appendChild(tab);
+      const page=document.createElement('div');
+      page.className='page';
+      page.id='page-'+key;
+      pages.appendChild(page);
+    });
+    if(archivedTabsEl) archivedTabsEl.style.display=showArchived?'flex':'none';
+    const btn=document.getElementById('show-archived-btn');
+    if(btn){btn.textContent=showArchived?'Hide Archived':'Show Archived';btn.classList.toggle('active',showArchived);}
+  } else {
+    archivedRow.style.display='none';
+  }
+  renderCurrentPage();
+}
+
+function toggleShowArchived(){
+  showArchived=!showArchived;
+  buildTabs();
+}
+
+function switchTab(key){
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.toggle('active',t.dataset.key===key));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+key));
+  currentTab=key;
+  renderCurrentPage();
+}
+
+/* ── Formatters ── */
+function fmt$(n){return '$'+parseFloat(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtN(n,d=0){return parseFloat(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fmtPct(n){return (n*100).toFixed(1)+'%';}
+function colorClass(n){return parseFloat(n)>=0?'green':'red';}
+
+/* ── Render Page ── */
+function renderCurrentPage(){
+  const key=currentTab;
+  if(!key)return;
+  const [entity,year,crop]=key.split('||');
+  const page=document.getElementById('page-'+key);
+  if(!page)return;
+
+  const inv=DATA.inventory[key]||{};
+  const expenses=parseFloat(DATA.expenses[key]||0);
+  const sales=DATA.sales[key]||[];
+  const scen=DATA.scenarios[key]||{p1:0,p2:0,p3:0};
+  const notes=DATA.notes[key]||'';
+  const isPostHarvest=DATA.harvestMode[key]==='post';
+  const cashPrice=parseFloat(inv.cashPrice||0);
+
+  let totalBu=0;
+  if(isPostHarvest){
+    totalBu=parseFloat(inv.totalBu||0);
+  } else {
+    const aph=parseFloat(inv.aph||0);
+    const acres_=parseFloat(inv.acres||0);
+    const coverage=parseFloat(inv.coverage||0)/100;
+    totalBu=coverage>0?(aph*acres_*coverage):(aph*acres_);
+  }
+  const acres=parseFloat(inv.acres||0);
+
+  const totalSoldBu=sales.reduce((s,r)=>s+parseFloat(r.bushels||0),0);
+  const totalIncome=sales.reduce((s,r)=>s+parseFloat(r.income||0),0);
+  const avgPrice=totalSoldBu>0?totalIncome/totalSoldBu:0;
+  const pctSold=totalBu>0?totalSoldBu/totalBu:0;
+  const pctUnsold=1-pctSold;
+  const unsoldBu=Math.max(0,totalBu-totalSoldBu);
+
+  const estIncomeRemaining=cashPrice>0?unsoldBu*cashPrice:0;
+
+  const annualRate = parseFloat(scen.rate||0);
+  const carryRate  = (annualRate + 1) / 100;
+
+  function calcCarry(price, months) {
+    const p = parseFloat(price||0);
+    const m = parseFloat(months||0);
+    if(!p || !m) return 0;
+    const monthlyRate = carryRate / 12;
+    return p * monthlyRate * m;
+  }
+
+  const carry1 = calcCarry(scen.p1, scen.m1);
+  const carry2 = calcCarry(scen.p2, scen.m2);
+  const carry3 = calcCarry(scen.p3, scen.m3);
+  const net1 = parseFloat(scen.p1||0) - carry1;
+  const net2 = parseFloat(scen.p2||0) - carry2;
+  const net3 = parseFloat(scen.p3||0) - carry3;
+
+  const scenOptions = [
+    {label:'Scenario 1', net:net1, price:scen.p1||0, carry:carry1, months:scen.m1||0},
+    {label:'Scenario 2', net:net2, price:scen.p2||0, carry:carry2, months:scen.m2||0},
+    {label:'Scenario 3', net:net3, price:scen.p3||0, carry:carry3, months:scen.m3||0},
+  ].filter(o=>parseFloat(o.price)>0);
+
+  let bestScenarioBox = '';
+  if(scenOptions.length > 0) {
+    const best = scenOptions.reduce((a,b) => a.net >= b.net ? a : b);
+    const sellNow = avgPrice > 0;
+    const sellNowNote = sellNow && best.net < avgPrice
+      ? ' Note: selling now at your average price of ' + fmt$(avgPrice) + '/bu may be better.'
+      : '';
+    bestScenarioBox = `<div class="best-scenario-box">
+      <div class="best-scenario-title">🏆 Best Scenario</div>
+      <div class="best-scenario-winner">${best.label} — Net ${fmt$(best.net)}/bu</div>
+      <div class="best-scenario-detail">
+        Cash price of ${fmt$(best.price)}/bu held for ${best.months} month${best.months===1?'':'s'}.
+        Cost of carry: ${fmt$(best.carry)}/bu at ${(annualRate+1).toFixed(1)}% annual rate.
+        This gives the highest net return per bushel after carrying costs.${sellNowNote}
+      </div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.15);font-size:11px;color:#81C784;line-height:1.5;">
+        ℹ️ We added 1% to your entered interest rate (${annualRate.toFixed(1)}%) to account for the possibility of grain going bad or additional storage risks, giving a total carry rate of ${(annualRate+1).toFixed(1)}%.
+      </div>
+    </div>`;
+  }
+
+  function scenCalc(price){
+    const p=parseFloat(price||0);
+    const remDollars=p*unsoldBu;
+    const finalIncome=totalIncome+remDollars;
+    const finalPrice=totalBu>0?finalIncome/totalBu:0;
+    const incomePerAcre=acres>0?finalIncome/acres:0;
+    const expPerAcre=acres>0?expenses/acres:0;
+    const profitPerAcre=incomePerAcre-expPerAcre;
+    const profit=finalIncome-expenses;
+    const roi=expenses>0?profit/expenses:0;
+    return{remDollars,finalPrice,finalIncome,incomePerAcre,expPerAcre,profitPerAcre,profit,roi};
+  }
+  const s1=scenCalc(scen.p1),s2=scenCalc(scen.p2),s3=scenCalc(scen.p3);
+
+  const salesRows=sales.map((s,i)=>{
+    const fp=parseFloat(s.board||0)+parseFloat(s.basis||0)+parseFloat(s.contract||0)+parseFloat(s.position||0)+parseFloat(s.posfinish||0)+parseFloat(s.carry||0);
+    const income=(parseFloat(s.bushels||0)*fp)-parseFloat(s.fees||0);
+    const salePct=totalBu>0?((parseFloat(s.bushels||0)/totalBu)*100).toFixed(1)+'%':'—';
+    return `<tr>
+      <td>${i+1}</td><td>${s.date||''}</td>
+      <td class="td-right">${fmtN(s.bushels,2)}</td>
+      <td class="td-right" style="color:var(--mid);font-size:12px;">${salePct}</td>
+      <td class="td-right">${fmt$(fp)}</td>
+      <td class="td-right">${fmt$(s.board)}</td>
+      <td class="td-right">${fmt$(s.basis)}</td>
+      <td>${s.location||''}</td><td>${s.month||''}</td>
+      <td class="td-right">${fmt$(income)}</td>
+      <td class="td-act td-edit" onclick="editSale('${key}',${i})">✎</td>
+      <td class="td-act td-del" onclick="deleteSale('${key}',${i})">✕</td>
+    </tr>`;
+  }).join('');
+
+  const sk=key.replace(/\|/g,'_');
+
+  let harvestHTML='';
+  if(isPostHarvest){
+    harvestHTML=`
+      <div class="inline-edit-grid">
+        <div class="inline-edit-box">
+          <div class="inline-edit-label">Acres</div>
+          <input class="inline-edit-input" type="number" step="0.1" inputmode="decimal" placeholder="Enter acres" value="${inv.acres||''}" onchange="updateInvField('${key}','acres',this.value,'post')">
+        </div>
+        <div class="inline-edit-box">
+          <div class="inline-edit-label">Yield (bu/acre)</div>
+          <input class="inline-edit-input" type="number" id="ph-yield-${sk}" step="0.1" inputmode="decimal" placeholder="Enter yield" value="${inv.yield||''}" onchange="postHarvestChange('${key}','yield',this.value)">
+        </div>
+        <div class="inline-edit-box">
+          <div class="inline-edit-label">Total Bushels</div>
+          <input class="inline-edit-input" type="number" id="ph-totbu-${sk}" step="1" inputmode="decimal" placeholder="Auto or enter" value="${inv.totalBu||''}" onchange="postHarvestChange('${key}','totalBu',this.value)">
+        </div>
+        <div class="inline-edit-box">
+          <div class="inline-edit-label">Current Cash Price ($/bu)</div>
+          <input class="inline-edit-input" type="number" step="0.001" inputmode="decimal" placeholder="$/bu" value="${inv.cashPrice||''}" onchange="updateInvField('${key}','cashPrice',this.value,'post')">
+        </div>
+        <div class="inline-edit-box inline-edit-full">
+          <div class="inline-edit-label">Total Expenses ($)</div>
+          <input class="inline-edit-input" type="number" step="0.01" inputmode="decimal" placeholder="Enter total expenses" value="${expenses||''}" onchange="updateExpenses('${key}',this.value)">
+        </div>
+      </div>`;
+  } else {
+    const aph=parseFloat(inv.aph||0);
+    const ac=parseFloat(inv.acres||0);
+    const cov=parseFloat(inv.coverage||0);
+    const aphBuToSell=cov>0?(aph*ac*(cov/100)):(aph*ac);
+    harvestHTML=`
+      <div class="inline-edit-grid">
+        <div class="inline-edit-box">
+          <div class="inline-edit-label">APH (bu/acre)</div>
+          <input class="inline-edit-input" type="number" step="0.1" inputmode="decimal" placeholder="Enter APH" value="${inv.aph||''}" onchange="updateInvField('${key}','aph',this.value,'pre')">
+        </div>
+        <div class="inline-edit-box">
+          <div class="inline-edit-label">Acres</div>
+          <input class="inline-edit-input" type="number" step="0.1" inputmode="decimal" placeholder="Enter acres" value="${inv.acres||''}" onchange="updateInvField('${key}','acres',this.value,'pre')">
+        </div>
+        <div class="inline-edit-box">
+          <div class="inline-edit-label">Coverage Level (%)</div>
+          <input class="inline-edit-input" type="number" step="1" inputmode="decimal" placeholder="e.g. 85" value="${inv.coverage||''}" onchange="updateInvField('${key}','coverage',this.value,'pre')">
+        </div>
+        <div class="inline-edit-box readonly">
+          <div class="inline-edit-label">APH Bu to Sell <span class="auto-tag">AUTO</span></div>
+          <input class="inline-edit-input" type="text" readonly value="${aphBuToSell>0?fmtN(aphBuToSell,0)+' bu':''}" placeholder="APH × Acres × Coverage">
+        </div>
+        <div class="inline-edit-box">
+          <div class="inline-edit-label">Harvest Cash Price ($/bu)</div>
+          <input class="inline-edit-input" type="number" step="0.001" inputmode="decimal" placeholder="$/bu" value="${inv.cashPrice||''}" onchange="updateInvField('${key}','cashPrice',this.value,'pre')">
+        </div>
+        <div class="inline-edit-box inline-edit-full">
+          <div class="inline-edit-label">Total Expenses ($)</div>
+          <input class="inline-edit-input" type="number" step="0.01" inputmode="decimal" placeholder="Enter total expenses" value="${expenses||''}" onchange="updateExpenses('${key}',this.value)">
+        </div>
+      </div>`;
+  }
+
+  function scenBox(label,s,price,months,carryRate){
+    const p = parseFloat(price||0);
+    const m = parseFloat(months||0);
+    const carry = (p && m && carryRate) ? p * (carryRate/12) * m : 0;
+    const netPrice = p - carry;
+    const hasCarry = carry > 0;
+    return `<div class="scenario-box">
+      <div class="scenario-title">${label} — ${fmt$(price)}/bu${m>0?' | '+m+' mo':''}</div>
+      <div class="scenario-row"><span class="scenario-key">Remaining $</span><span class="scenario-val">${fmt$(s.remDollars)}</span></div>
+      <div class="scenario-row"><span class="scenario-key">Final Avg Price</span><span class="scenario-val gold">${fmt$(s.finalPrice)}</span></div>
+      <div class="scenario-row"><span class="scenario-key">Final Income</span><span class="scenario-val">${fmt$(s.finalIncome)}</span></div>
+      <div class="scenario-row"><span class="scenario-key">Total Expenses</span><span class="scenario-val red">${fmt$(expenses)}</span></div>
+      <div class="scenario-row"><span class="scenario-key">Income / Acre</span><span class="scenario-val">${fmt$(s.incomePerAcre)}</span></div>
+      <div class="scenario-row"><span class="scenario-key">Expense / Acre</span><span class="scenario-val">${fmt$(s.expPerAcre)}</span></div>
+      <div class="scenario-row"><span class="scenario-key">Profit / Acre</span><span class="scenario-val ${colorClass(s.profitPerAcre)}">${fmt$(s.profitPerAcre)}</span></div>
+      <div class="scenario-row total"><span class="scenario-key" style="font-weight:700;">Total Profit</span><span class="scenario-val ${colorClass(s.profit)}" style="font-size:15px;">${fmt$(s.profit)}</span></div>
+      <div class="scenario-row"><span class="scenario-key">ROI</span><span class="scenario-val ${colorClass(s.roi)}">${(s.roi*100).toFixed(1)}%</span></div>
+      ${hasCarry ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+        <div style="font-size:10px;font-weight:700;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Cost of Carry</div>
+        <div class="carry-info-row"><span>Carry Cost / Bu</span><span class="carry-info-val red">-${fmt$(carry)}</span></div>
+        <div class="carry-info-row"><span>Net Price / Bu</span><span class="carry-info-val green">${fmt$(netPrice)}</span></div>
+      </div>` : ''}
+    </div>`;
+  }
+
+  page.innerHTML=`
+    <div class="card">
+      <div class="card-header">${entity} ${year} — ${crop}</div>
+      <div class="card-body">
+
+        <div class="harvest-toggle-wrap">
+          <div>
+            <div class="harvest-toggle-label">${isPostHarvest?'🌾 Post Harvest':'🌱 Pre Harvest'}</div>
+            <div class="harvest-toggle-sub">${isPostHarvest?'Actual yield & bushels':'Estimated based on APH & acres'}</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" ${isPostHarvest?'checked':''} onchange="toggleHarvestMode('${key}',this.checked)">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div style="font-size:11px;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Tap any value below to edit</div>
+        ${harvestHTML}
+
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-label">${isPostHarvest?'Total Bushels':'APH Bu to Sell'}</div><div class="stat-value gold">${fmtN(totalBu)}</div></div>
+          <div class="stat-box"><div class="stat-label">% Unsold</div><div class="stat-value red">${fmtPct(pctUnsold)}</div></div>
+          <div class="stat-box"><div class="stat-label">Sold</div><div class="stat-value green">${fmtN(totalSoldBu)} bu</div></div>
+          <div class="stat-box"><div class="stat-label">% Sold</div><div class="stat-value green">${fmtPct(pctSold)}</div></div>
+          <div class="stat-box"><div class="stat-label">Unsold Bu</div><div class="stat-value red">${fmtN(unsoldBu)}</div></div>
+          <div class="stat-box"><div class="stat-label">Avg Sale Price</div><div class="stat-value gold">${fmt$(avgPrice)}</div></div>
+          <div class="stat-box stat-full"><div class="stat-label">Total Income (sold grain)</div><div class="stat-value green">${fmt$(totalIncome)}</div></div>
+          ${estIncomeRemaining>0?`<div class="stat-box stat-full" style="border:1.5px solid var(--gold-dark);"><div class="stat-label">Est. Income Remaining (unsold × cash price)</div><div class="stat-value gold">${fmt$(estIncomeRemaining)}</div></div>`:''}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Sale History <button class="btn btn-gold btn-sm" onclick="openSaleModal('${key}')">+ Add Sale</button></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Date</th><th>Bushels</th><th>% of Total</th><th>Final $</th><th>Board</th><th>Basis</th><th>Location</th><th>Month</th><th>Income</th><th>Edit</th><th>Del</th></tr></thead>
+          <tbody>${salesRows||'<tr><td colspan="12" style="text-align:center;color:#999;padding:20px;">No sales recorded yet</td></tr>'}</tbody>
+          ${sales.length>0?`<tfoot><tr style="background:#F0EAE0;">
+            <td colspan="2" style="font-weight:700;padding:9px 10px;">TOTAL</td>
+            <td class="td-right" style="font-weight:700;">${fmtN(totalSoldBu,2)}</td>
+            <td class="td-right" style="font-weight:700;">${fmtPct(pctSold)}</td>
+            <td class="td-right" style="font-weight:700;">${fmt$(avgPrice)}</td>
+            <td colspan="4"></td>
+            <td class="td-right" style="font-weight:700;">${fmt$(totalIncome)}</td>
+            <td colspan="2"></td>
+          </tr></tfoot>`:''}
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Notes</div>
+      <div class="card-body">
+        <textarea class="notes-area" placeholder="Add notes, reminders, or any other information here..." onchange="saveNotes('${key}',this.value)">${notes}</textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Unsold Grain Price Scenarios</div>
+      <div class="card-body">
+        <p class="text-muted" style="margin-bottom:14px;">Enter a price for your <strong>${fmtN(unsoldBu)}</strong> unsold bushels in each scenario</p>
+
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+          <span style="font-size:12px;font-weight:600;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap;min-width:150px;">Annual Interest Rate</span>
+          <input class="scen-price-input" type="number" step="0.1" inputmode="decimal" id="sc-rate-${sk}" value="${scen.rate||''}" placeholder="e.g. 6.5" onchange="saveScenario('${key}')">
+          <span style="font-size:14px;font-weight:700;color:var(--mid);flex-shrink:0;">%</span>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div style="background:var(--light);border-radius:8px;padding:12px;border:1px solid var(--border);margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:700;color:var(--gold-dark);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Scenario 1</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div><div style="font-size:11px;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Cash Price ($/bu)</div>
+              <input class="scen-price-input" type="number" step="0.01" inputmode="decimal" id="sc-p1-${sk}" value="${scen.p1||''}" placeholder="$/bu" onchange="saveScenario('${key}')" style="width:100%;"></div>
+              <div><div style="font-size:11px;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Months Until Sale</div>
+              <input class="scen-price-input" type="number" step="1" inputmode="numeric" id="sc-m1-${sk}" value="${scen.m1||''}" placeholder="months" onchange="saveScenario('${key}')" style="width:100%;"></div>
+            </div>
+          </div>
+          <div style="background:var(--light);border-radius:8px;padding:12px;border:1px solid var(--border);margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:700;color:var(--gold-dark);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Scenario 2</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div><div style="font-size:11px;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Cash Price ($/bu)</div>
+              <input class="scen-price-input" type="number" step="0.01" inputmode="decimal" id="sc-p2-${sk}" value="${scen.p2||''}" placeholder="$/bu" onchange="saveScenario('${key}')" style="width:100%;"></div>
+              <div><div style="font-size:11px;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Months Until Sale</div>
+              <input class="scen-price-input" type="number" step="1" inputmode="numeric" id="sc-m2-${sk}" value="${scen.m2||''}" placeholder="months" onchange="saveScenario('${key}')" style="width:100%;"></div>
+            </div>
+          </div>
+          <div style="background:var(--light);border-radius:8px;padding:12px;border:1px solid var(--border);margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:700;color:var(--gold-dark);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Scenario 3</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div><div style="font-size:11px;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Cash Price ($/bu)</div>
+              <input class="scen-price-input" type="number" step="0.01" inputmode="decimal" id="sc-p3-${sk}" value="${scen.p3||''}" placeholder="$/bu" onchange="saveScenario('${key}')" style="width:100%;"></div>
+              <div><div style="font-size:11px;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Months Until Sale</div>
+              <input class="scen-price-input" type="number" step="1" inputmode="numeric" id="sc-m3-${sk}" value="${scen.m3||''}" placeholder="months" onchange="saveScenario('${key}')" style="width:100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        ${bestScenarioBox}
+
+        <div class="scenario-grid">
+          ${scenBox('Scenario 1',s1,scen.p1||0,scen.m1||0,carryRate)}
+          ${scenBox('Scenario 2',s2,scen.p2||0,scen.m2||0,carryRate)}
+          ${scenBox('Scenario 3',s3,scen.p3||0,scen.m3||0,carryRate)}
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ── Harvest Mode ── */
+function toggleHarvestMode(key,isPost){
+  DATA.harvestMode[key]=isPost?'post':'pre';
+  saveData(DATA);renderCurrentPage();
+}
+
+function updateInvField(key,field,val,mode){
+  if(!DATA.inventory[key])DATA.inventory[key]={};
+  DATA.inventory[key][field]=parseFloat(val)||0;
+  saveData(DATA);renderCurrentPage();
+}
+
+function postHarvestChange(key,changedField,val){
+  if(!DATA.inventory[key])DATA.inventory[key]={};
+  const inv=DATA.inventory[key];
+  const acres=parseFloat(inv.acres||0);
+  const v=parseFloat(val)||0;
+  const sk=key.replace(/\|/g,'_');
+
+  if(changedField==='yield'){
+    inv.yield=v;
+    if(acres>0){
+      inv.totalBu=v*acres;
+      const el=document.getElementById(`ph-totbu-${sk}`);
+      if(el)el.value=inv.totalBu>0?inv.totalBu.toFixed(1):'';
+    }
+  } else if(changedField==='totalBu'){
+    inv.totalBu=v;
+    if(acres>0){
+      inv.yield=v/acres;
+      const el=document.getElementById(`ph-yield-${sk}`);
+      if(el)el.value=inv.yield>0?inv.yield.toFixed(1):'';
+    }
+  }
+  saveData(DATA);
+  renderCurrentPage();
+}
+
+function updateExpenses(key,val){DATA.expenses[key]=parseFloat(val)||0;saveData(DATA);renderCurrentPage();}
+
+/* ── Basis Toggle ── */
+function toggleBasisSign(){
+  basisIsNegative=!basisIsNegative;
+  const btn=document.getElementById('basis-toggle-btn');
+  const lbl=document.getElementById('basis-sign-label');
+  if(basisIsNegative){
+    btn.textContent='−';btn.classList.add('negative');
+    lbl.textContent='(negative)';
+  } else {
+    btn.textContent='+';btn.classList.remove('negative');
+    lbl.textContent='(positive)';
+  }
+}
+
+/* ── Carry Toggle ── */
+function toggleCarrySign(){
+  carryIsNegative=!carryIsNegative;
+  const btn=document.getElementById('carry-toggle-btn');
+  const lbl=document.getElementById('carry-sign-label');
+  if(carryIsNegative){
+    btn.textContent='−';btn.classList.add('negative');
+    lbl.textContent='(negative)';
+  } else {
+    btn.textContent='+';btn.classList.remove('negative');
+    lbl.textContent='(positive)';
+  }
+}
+
+/* ── Sale Modal ── */
+function openSaleModal(key){
+  saleModalKey=key;editingSaleIdx=null;basisIsNegative=false;
+  document.getElementById('sale-modal-title').textContent='Add New Sale';
+  document.getElementById('sale-modal-btn').textContent='Save Sale';
+  document.getElementById('m-date').value=new Date().toISOString().slice(0,10);
+  ['m-bushels','m-board'].forEach(id=>document.getElementById(id).value='');
+  ['m-basis','m-contract','m-position','m-posfinish','m-carry','m-fees'].forEach(id=>document.getElementById(id).value='0');
+  document.getElementById('m-location').value='';
+  basisIsNegative=false;carryIsNegative=false;
+  const btn=document.getElementById('basis-toggle-btn');
+  btn.textContent='+';btn.classList.remove('negative');
+  document.getElementById('basis-sign-label').textContent='(positive)';
+  const cbtn=document.getElementById('carry-toggle-btn');
+  cbtn.textContent='+';cbtn.classList.remove('negative');
+  document.getElementById('carry-sign-label').textContent='(positive)';
+  document.getElementById('sale-modal').classList.add('open');
+}
+
+function editSale(key,idx){
+  saleModalKey=key;editingSaleIdx=idx;
+  const s=DATA.sales[key][idx];
+  const basisVal=parseFloat(s.basis||0);
+  basisIsNegative=basisVal<0;
+  document.getElementById('sale-modal-title').textContent='Edit Sale';
+  document.getElementById('sale-modal-btn').textContent='Update Sale';
+  document.getElementById('m-date').value=s.date||'';
+  document.getElementById('m-bushels').value=s.bushels||'';
+  document.getElementById('m-board').value=s.board||'';
+  document.getElementById('m-basis').value=Math.abs(basisVal);
+  document.getElementById('m-contract').value=s.contract||0;
+  document.getElementById('m-position').value=s.position||0;
+  document.getElementById('m-posfinish').value=s.posfinish||0;
+  const carryVal=parseFloat(s.carry||0);
+  carryIsNegative=carryVal<0;
+  document.getElementById('m-carry').value=Math.abs(carryVal);
+  document.getElementById('m-fees').value=s.fees||0;
+  document.getElementById('m-location').value=s.location||'';
+  const ms=document.getElementById('m-month');
+  for(let i=0;i<ms.options.length;i++)if(ms.options[i].text===s.month){ms.selectedIndex=i;break;}
+  const btn=document.getElementById('basis-toggle-btn');
+  if(basisIsNegative){btn.textContent='−';btn.classList.add('negative');document.getElementById('basis-sign-label').textContent='(negative)';}
+  else{btn.textContent='+';btn.classList.remove('negative');document.getElementById('basis-sign-label').textContent='(positive)';}
+  const cbtn=document.getElementById('carry-toggle-btn');
+  if(carryIsNegative){cbtn.textContent='−';cbtn.classList.add('negative');document.getElementById('carry-sign-label').textContent='(negative)';}
+  else{cbtn.textContent='+';cbtn.classList.remove('negative');document.getElementById('carry-sign-label').textContent='(positive)';}
+  document.getElementById('sale-modal').classList.add('open');
+}
+
+function closeSaleModal(){document.getElementById('sale-modal').classList.remove('open');editingSaleIdx=null;}
+
+function saveSale(){
+  const key=saleModalKey;
+  if(!DATA.sales[key])DATA.sales[key]=[];
+  const bushels=parseFloat(document.getElementById('m-bushels').value||0);
+  const board=parseFloat(document.getElementById('m-board').value||0);
+  const basisRaw=parseFloat(document.getElementById('m-basis').value||0);
+  const basis=basisIsNegative?-Math.abs(basisRaw):Math.abs(basisRaw);
+  const contract=parseFloat(document.getElementById('m-contract').value||0);
+  const position=parseFloat(document.getElementById('m-position').value||0);
+  const posfinish=parseFloat(document.getElementById('m-posfinish').value||0);
+  const carryRaw=parseFloat(document.getElementById('m-carry').value||0);
+  const carry=carryIsNegative?-Math.abs(carryRaw):Math.abs(carryRaw);
+  const fees=parseFloat(document.getElementById('m-fees').value||0);
+  const fp=board+basis+contract+position+posfinish+carry;
+  const income=(bushels*fp)-fees;
+  const record={date:document.getElementById('m-date').value,bushels,board,basis,contract,position,posfinish,carry,fees,location:document.getElementById('m-location').value,month:document.getElementById('m-month').value,income};
+  if(editingSaleIdx!==null)DATA.sales[key][editingSaleIdx]=record;
+  else DATA.sales[key].push(record);
+  saveData(DATA);closeSaleModal();renderCurrentPage();
+}
+
+function deleteSale(key,idx){
+  if(!confirm('Delete this sale?'))return;
+  DATA.sales[key].splice(idx,1);saveData(DATA);renderCurrentPage();
+}
+
+/* ── Notes / Scenarios ── */
+function saveNotes(key,val){DATA.notes[key]=val;saveData(DATA);}
+function saveScenario(key){
+  const sk=key.replace(/\|/g,'_');
+  DATA.scenarios[key]={
+    p1:parseFloat(document.getElementById(`sc-p1-${sk}`)?.value||0),
+    p2:parseFloat(document.getElementById(`sc-p2-${sk}`)?.value||0),
+    p3:parseFloat(document.getElementById(`sc-p3-${sk}`)?.value||0),
+    rate:parseFloat(document.getElementById(`sc-rate-${sk}`)?.value||0),
+    m1:parseFloat(document.getElementById(`sc-m1-${sk}`)?.value||0),
+    m2:parseFloat(document.getElementById(`sc-m2-${sk}`)?.value||0),
+    m3:parseFloat(document.getElementById(`sc-m3-${sk}`)?.value||0),
+  };
+  saveData(DATA);renderCurrentPage();
+}
+
+/* ── ADD TAB WIZARD ── */
+function openAddTab(){wiz={step:0,entity:'',isNewEntity:false,year:'',crop:''};renderWizard();document.getElementById('add-tab-modal').classList.add('open');}
+function closeAddTab(){document.getElementById('add-tab-modal').classList.remove('open');}
+
+function renderWizard(){
+  const el=document.getElementById('add-tab-content');
+  const steps=['Entity','Year','Crop'];
+  const dots=steps.map((_,i)=>`<div class="step-dot ${i<wiz.step?'done':i===wiz.step?'active':''}"></div>`).join('');
+  const indicator=`<div class="step-indicator">${dots}<span class="step-title">Step ${wiz.step+1}: Choose ${steps[wiz.step]}</span></div>`;
+  const back=wiz.step>0?`<button class="step-back" onclick="wizBack()">← Back</button>`:'';
+  let body='';
+  if(wiz.step===0){
+    const btns=DATA.entities.map(e=>`<button class="option-btn ${wiz.entity===e&&!wiz.isNewEntity?'selected':''}" onclick="wizSelectEntity('${e}',false)">${e}</button>`).join('');
+    body=btns+`<div class="divider"></div>
+      <div style="font-size:12px;font-weight:600;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Or add a brand new entity</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="form-input" type="text" id="wiz-new-entity" placeholder="New entity name" style="flex:1;margin:0;" value="${wiz.isNewEntity?wiz.entity:''}">
+        <button class="btn btn-dark btn-sm" style="white-space:nowrap;" onclick="wizSelectNewEntity()">Use This</button>
+      </div>`;
+  } else if(wiz.step===1){
+    const btns=DATA.years.slice().sort((a,b)=>b-a).map(y=>`<button class="option-btn ${wiz.year===y?'selected':''}" onclick="wizSelectYear('${y}')">${y}</button>`).join('');
+    body=btns+`<div class="divider"></div>
+      <div style="font-size:12px;font-weight:600;color:var(--mid);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Or enter a new year</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="form-input" type="number" id="wiz-new-year" placeholder="e.g. 2026" style="flex:1;margin:0;" inputmode="numeric">
+        <button class="btn btn-dark btn-sm" style="white-space:nowrap;" onclick="wizSelectNewYear()">Use This</button>
+      </div>`;
+  } else if(wiz.step===2){
+    body=DATA.crops.map(c=>`<button class="option-btn ${wiz.crop===c?'selected':''}" onclick="wizSelectCrop('${c}')">${c}</button>`).join('');
+  }
+  el.innerHTML=indicator+back+body;
+}
+
+function wizBack(){wiz.step--;renderWizard();}
+function wizSelectEntity(name,isNew){wiz.entity=name;wiz.isNewEntity=isNew;wiz.step=1;renderWizard();}
+function wizSelectNewEntity(){
+  const val=document.getElementById('wiz-new-entity')?.value.trim();
+  if(!val)return alert('Please enter an entity name.');
+  wiz.entity=val;wiz.isNewEntity=true;wiz.step=1;renderWizard();
+}
+function wizSelectYear(year){wiz.year=year;wiz.step=2;renderWizard();}
+function wizSelectNewYear(){
+  const val=document.getElementById('wiz-new-year')?.value.trim();
+  if(!val)return alert('Please enter a year.');
+  wiz.year=val;wiz.step=2;renderWizard();
+}
+function wizSelectCrop(crop){
+  wiz.crop=crop;
+  const key=tabKey(wiz.entity,wiz.year,wiz.crop);
+  if(DATA.tabs.some(t=>tabKey(t.entity,t.year,t.crop)===key)){alert('That tab already exists!');closeAddTab();return;}
+  if(wiz.isNewEntity&&!DATA.entities.includes(wiz.entity))DATA.entities.push(wiz.entity);
+  if(!DATA.years.includes(wiz.year))DATA.years.push(wiz.year);
+  DATA.tabs.push({entity:wiz.entity,year:wiz.year,crop:wiz.crop});
+  saveData(DATA);currentTab=key;closeAddTab();buildTabs();switchTab(key);
+}
+
+/* ── MANAGE MODAL ── */
+function openManage(){
+  renderStorageBar();
+  renderManageTabsList();
+  renderEntityList();
+  document.getElementById('manage-modal').classList.add('open');
+}
+
+/* ── Firebase Sync Status in Manage panel ── */
+function renderStorageBar(){
+  const el=document.getElementById('storage-bar-wrap');
+  if(!el) return;
+  const dot=document.getElementById('sync-dot');
+  const isSynced=dot&&dot.classList.contains('synced');
+  const isError=dot&&dot.classList.contains('error');
+  el.innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--light);border-radius:8px;border:1px solid var(--border);">
+      <div style="width:10px;height:10px;border-radius:50%;background:${isError?'var(--red)':isSynced?'#4CAF50':'var(--gold)'};flex-shrink:0;"></div>
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--dark);">Firebase Realtime Database</div>
+        <div style="font-size:11px;color:var(--mid);margin-top:2px;">${isError?'Last sync failed — data saved locally as backup':'Data syncs automatically to the cloud on every change'}</div>
+      </div>
+    </div>`;
+}
+
+/* ── Export JSON Backup ── */
+function exportJSON(){
+  const json=JSON.stringify(DATA,null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const date=new Date().toISOString().slice(0,10);
+  a.href=url; a.download=`booher_farms_backup_${date}.json`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+/* ── Export CSV ── */
+function exportCSV(){
+  const headers=['Entity','Year','Crop','Date','Bushels','Board Price','Basis','Contract Adj','Position','Position Finish','Carry Cost','Contract Fees','Final Price','Income','Location','Delivery Month'];
+  const rows=[headers.join(',')];
+  DATA.tabs.forEach(t=>{
+    const key=tabKey(t.entity,t.year,t.crop);
+    const sales=DATA.sales[key]||[];
+    sales.forEach(s=>{
+      const fp=parseFloat(s.board||0)+parseFloat(s.basis||0)+parseFloat(s.contract||0)+parseFloat(s.position||0)+parseFloat(s.posfinish||0)+parseFloat(s.carry||0);
+      const row=[
+        `"${t.entity}"`,`"${t.year}"`,`"${t.crop}"`,
+        `"${s.date||''}"`,s.bushels||0,s.board||0,s.basis||0,
+        s.contract||0,s.position||0,s.posfinish||0,s.carry||0,s.fees||0,
+        fp.toFixed(4),parseFloat(s.income||0).toFixed(2),
+        `"${s.location||''}"`,`"${s.month||''}"`
+      ];
+      rows.push(row.join(','));
+    });
+  });
+  if(rows.length===1){alert('No sales data to export.');return;}
+  const csv=rows.join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const date=new Date().toISOString().slice(0,10);
+  a.href=url; a.download=`booher_farms_sales_${date}.csv`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+/* ── Import JSON Backup ── */
+function importBackup(input){
+  const file=input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try {
+      const imported=JSON.parse(e.target.result);
+      if(!imported.entities||!imported.tabs||!imported.sales){
+        alert('This does not look like a valid backup file. Please select a file exported from this app.');
+        return;
+      }
+      if(!confirm('Importing this backup will replace ALL current data. Are you sure?')) return;
+      DATA=imported;
+      if(!DATA.archivedTabs) DATA.archivedTabs=[];
+      if(!DATA.harvestMode) DATA.harvestMode={};
+      saveData(DATA);
+      currentTab='';
+      buildTabs();
+      closeManage();
+      alert('Backup imported successfully!');
+    } catch(err){
+      alert('Could not read the backup file. Make sure it is a valid .json file exported from this app.');
+    }
+  };
+  reader.readAsText(file);
+  input.value='';
+}
+function closeManage(){document.getElementById('manage-modal').classList.remove('open');}
+
+function renderManageTabsList(){
+  const el=document.getElementById('manage-tabs-list');
+  const archived=DATA.archivedTabs||[];
+  el.innerHTML=DATA.tabs.map((t,idx)=>{
+    const key=tabKey(t.entity,t.year,t.crop);
+    const isArchived=archived.includes(key);
+    const label=`${t.entity} ${t.year} — ${t.crop}`;
+    return `<div class="manage-tab-row">
+      <span class="manage-tab-name">${label}${isArchived?' <span class="archived-badge">archived</span>':''}</span>
+      <div style="display:flex;gap:6px;">
+        <button style="background:none;border:1px solid #AAA;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;color:var(--mid);font-family:inherit;" onclick="toggleArchiveTab(${idx})">${isArchived?'Unarchive':'Archive'}</button>
+        <button class="manage-tab-del" onclick="deleteTab(${idx})" title="Delete permanently">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleArchiveTab(idx){
+  const t=DATA.tabs[idx];
+  const key=tabKey(t.entity,t.year,t.crop);
+  if(!DATA.archivedTabs) DATA.archivedTabs=[];
+  const pos=DATA.archivedTabs.indexOf(key);
+  if(pos>=0){ DATA.archivedTabs.splice(pos,1); }
+  else { DATA.archivedTabs.push(key); }
+  saveData(DATA);
+  buildTabs();
+  renderManageTabsList();
+}
+
+function deleteTab(idx){
+  const t=DATA.tabs[idx];
+  const label=`${t.entity} ${t.year} — ${t.crop}`;
+  if(!confirm(`Delete "${label}" and all its data? This cannot be undone.`))return;
+  const key=tabKey(t.entity,t.year,t.crop);
+  DATA.tabs.splice(idx,1);
+  ['inventory','expenses','sales','scenarios','notes','harvestMode'].forEach(field=>{
+    if(DATA[field])delete DATA[field][key];
+  });
+  if(currentTab===key)currentTab=DATA.tabs.length>0?tabKey(DATA.tabs[0].entity,DATA.tabs[0].year,DATA.tabs[0].crop):'';
+  saveData(DATA);buildTabs();renderManageTabsList();
+}
+
+function renderEntityList(){
+  const el=document.getElementById('entity-list');
+  el.innerHTML=DATA.entities.map((e,i)=>`
+    <div class="entity-row">
+      <input class="entity-name-input" type="text" value="${e}" id="ename-${i}" onkeydown="if(event.key==='Enter')saveEntityName(${i})">
+      <button class="entity-action-btn save" onclick="saveEntityName(${i})" title="Save name">✓</button>
+    </div>`).join('');
+}
+
+function saveEntityName(idx){
+  const newName=document.getElementById(`ename-${idx}`)?.value.trim();
+  if(!newName)return alert('Name cannot be empty.');
+  const oldName=DATA.entities[idx];
+  if(newName===oldName)return;
+  if(DATA.entities.includes(newName))return alert('That name already exists.');
+  DATA.entities[idx]=newName;
+  DATA.tabs.forEach(t=>{if(t.entity===oldName)t.entity=newName;});
+  ['inventory','expenses','sales','scenarios','notes','harvestMode'].forEach(field=>{
+    const obj=DATA[field];if(!obj)return;
+    Object.keys(obj).forEach(k=>{
+      if(k.startsWith(oldName+'||')){const nk=newName+'||'+k.slice(oldName.length+2);obj[nk]=obj[k];delete obj[k];}
+    });
+  });
+  if(currentTab.startsWith(oldName+'||'))currentTab=newName+'||'+currentTab.slice(oldName.length+2);
+  saveData(DATA);buildTabs();renderEntityList();renderManageTabsList();
+  alert(`Renamed to "${newName}" successfully!`);
+}
+</script>
+</body>
+</html>
